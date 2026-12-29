@@ -79,6 +79,31 @@ which is defined as:
   - Or use shortcut: `logger := dic.MustService("logger").(*log.Logger)`
 
 
+### Recording dependencies
+
+Use `NewRecorder` in a test to capture the lookups made through the container
+passed to each service definition. For example:
+
+```go
+dic := izidic.NewRecorder()
+dic.Store("dsn", "localhost")
+dic.Register("db", func(c izidic.Container) (any, error) {
+    return c.Param("dsn")
+})
+dic.Freeze()
+for _, name := range dic.Names()["services"] {
+    dic.MustService(name)
+}
+fmt.Println(dic.Edges()["db"]) // [param:dsn]
+```
+
+`Edges()` returns a snapshot of direct dependencies. Each service that made
+lookups has a sorted list of unique targets, prefixed with `param:` or `service:`
+to distinguish names shared by both. Failed lookups and cache hits count too.
+Resolve every service and exercise conditional paths before comparing a graph
+with a golden file. Use `Names()` to include nodes with no outgoing edges.
+
+
 ## Best practices
 ### Create a simpler developer experience
 
